@@ -11,6 +11,7 @@ export default function HomePage() {
   const [filtroCat, setFiltroCat] = useState<number | "all">("all");
   const [busqueda, setBusqueda] = useState("");
   const [usuarioActivo, setUsuarioActivo] = useState<any>(null);
+  const [anio, setAnio] = useState<string>("");
 
   // Drawers y Modales de Navegación
   const [menuLateralAbierto, setMenuLateralAbierto] = useState(false);
@@ -34,7 +35,9 @@ export default function HomePage() {
   const [misPedidosAbierto, setMisPedidosAbierto] = useState(false);
   const [misPedidos, setMisPedidos] = useState<any[]>([]);
   const [cargandoPedidos, setCargandoPedidos] = useState(false);
-
+  useEffect(() => {
+    setAnio(String(new Date().getFullYear()));
+  }, []);
   // Abrir automáticamente "Mis Pedidos" si viene desde /exito?pedidos=true
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -46,6 +49,7 @@ export default function HomePage() {
       }
     }
   }, []);
+
   const cargarTienda = async () => {
     let userParsed = null;
     try {
@@ -82,7 +86,7 @@ export default function HomePage() {
         }
       }
 
-    } catch {}
+    } catch { }
 
     const { data: cats } = await supabase.from("categoria").select("*");
     const { data: prods } = await supabase
@@ -120,7 +124,7 @@ export default function HomePage() {
   const cerrarSesion = () => {
     try {
       localStorage.removeItem("flew_user");
-    } catch {}
+    } catch { }
     setUsuarioActivo(null);
     setDireccionUsuario(null);
     setMenuLateralAbierto(false);
@@ -133,7 +137,7 @@ export default function HomePage() {
         : [...prev, prodId];
       try {
         localStorage.setItem("flew_favs", JSON.stringify(actualizados));
-      } catch {}
+      } catch { }
       return actualizados;
     });
   };
@@ -232,10 +236,10 @@ export default function HomePage() {
       localStorage.setItem("flew_carrito", JSON.stringify(nuevoCarrito));
       localStorage.setItem("carrito", JSON.stringify(nuevoCarrito));
       localStorage.setItem("cart", JSON.stringify(nuevoCarrito));
-    } catch {}
+    } catch { }
   };
 
- const cambiarCantidad = (itemOId: any, delta: number) => {
+  const cambiarCantidad = (itemOId: any, delta: number) => {
     const actualizado = carrito
       .map((item) => {
         const esElMismo =
@@ -243,7 +247,7 @@ export default function HomePage() {
             ? item.id_prod_talla
               ? item.id_prod_talla === itemOId.id_prod_talla
               : (item.id_producto || item.id) === (itemOId.id_producto || itemOId.id) &&
-                item.talla === itemOId.talla
+              item.talla === itemOId.talla
             : item.id_prod_talla === itemOId;
 
         if (!esElMismo) return item;
@@ -268,7 +272,7 @@ export default function HomePage() {
           ? item.id_prod_talla
             ? item.id_prod_talla === itemOId.id_prod_talla
             : (item.id_producto || item.id) === (itemOId.id_producto || itemOId.id) &&
-              item.talla === itemOId.talla
+            item.talla === itemOId.talla
           : item.id_prod_talla === itemOId;
       return !esElMismo;
     });
@@ -276,7 +280,7 @@ export default function HomePage() {
     guardarCarritoLocal(actualizado);
   };
 
-  
+
 
   const totalCarrito = carrito.reduce(
     (acc, item) => acc + Number(item.precio) * Number(item.cantidad),
@@ -657,7 +661,7 @@ export default function HomePage() {
           <div className="max-w-7xl mx-auto px-6 sm:px-10 py-12 sm:py-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase">
-                <span>NEW DROP {new Date().getFullYear()}</span>
+                <span>NEW DROP {anio}</span>
                 <span className="text-zinc-400">•</span>
                 <span className="text-zinc-300">STREETWEAR & GYMWEAR</span>
               </div>
@@ -705,11 +709,10 @@ export default function HomePage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setFiltroCat("all")}
-                className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition ${
-                  filtroCat === "all"
+                className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition ${filtroCat === "all"
                     ? "bg-zinc-950 text-white"
                     : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950"
-                }`}
+                  }`}
               >
                 Todo ({productos.length})
               </button>
@@ -717,11 +720,10 @@ export default function HomePage() {
                 <button
                   key={c.id_categ}
                   onClick={() => setFiltroCat(c.id_categ)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition flex items-center gap-1.5 ${
-                    filtroCat === c.id_categ
+                  className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition flex items-center gap-1.5 ${filtroCat === c.id_categ
                       ? "bg-zinc-950 text-white"
                       : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950"
-                  }`}
+                    }`}
                 >
                   <span>{c.name_cate}</span>
                   {idx === 0 && (
@@ -794,9 +796,8 @@ export default function HomePage() {
                         className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-xs transition"
                       >
                         <svg
-                          className={`w-4 h-4 transition ${
-                            esFavorito ? "fill-red-500 text-red-500" : "text-zinc-800"
-                          }`}
+                          className={`w-4 h-4 transition ${esFavorito ? "fill-red-500 text-red-500" : "text-zinc-800"
+                            }`}
                           fill={esFavorito ? "currentColor" : "none"}
                           stroke="currentColor"
                           strokeWidth={2}
@@ -859,11 +860,10 @@ export default function HomePage() {
                                   [prod.id]: pt.id_prod_talla,
                                 })
                               }
-                              className={`px-2 py-0.5 text-[11px] font-bold rounded-md transition ${
-                                selId === pt.id_prod_talla
+                              className={`px-2 py-0.5 text-[11px] font-bold rounded-md transition ${selId === pt.id_prod_talla
                                   ? "bg-zinc-950 text-white"
                                   : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
-                              }`}
+                                }`}
                             >
                               {pt.tallas?.etiqueta_talla}
                             </button>
@@ -1183,11 +1183,10 @@ export default function HomePage() {
                                 [fotoModal.id]: pt.id_prod_talla,
                               })
                             }
-                            className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition ${
-                              selId === pt.id_prod_talla
+                            className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition ${selId === pt.id_prod_talla
                                 ? "bg-zinc-950 text-white border-zinc-950"
                                 : "bg-white text-zinc-700 border-zinc-200 hover:border-zinc-400"
-                            }`}
+                              }`}
                           >
                             {pt.tallas?.etiqueta_talla} ({pt.stock})
                           </button>
@@ -1237,21 +1236,19 @@ export default function HomePage() {
                       setTabDrawerDerecho("cesta");
                       setPasoCheckout("carrito");
                     }}
-                    className={`text-xs font-black uppercase tracking-wider pb-1 border-b-2 transition ${
-                      tabDrawerDerecho === "cesta"
+                    className={`text-xs font-black uppercase tracking-wider pb-1 border-b-2 transition ${tabDrawerDerecho === "cesta"
                         ? "border-zinc-950 text-zinc-950"
                         : "border-transparent text-zinc-400 hover:text-zinc-700"
-                    }`}
+                      }`}
                   >
                     Tu Maleta ({totalPiezas})
                   </button>
                   <button
                     onClick={() => setTabDrawerDerecho("favoritos")}
-                    className={`text-xs font-black uppercase tracking-wider pb-1 border-b-2 transition ${
-                      tabDrawerDerecho === "favoritos"
+                    className={`text-xs font-black uppercase tracking-wider pb-1 border-b-2 transition ${tabDrawerDerecho === "favoritos"
                         ? "border-zinc-950 text-zinc-950"
                         : "border-transparent text-zinc-400 hover:text-zinc-700"
-                    }`}
+                      }`}
                   >
                     Lista de Deseos ({favoritos.length})
                   </button>
@@ -1408,11 +1405,10 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setTipoEntrega("envio")}
-                            className={`p-3 rounded-2xl text-left border transition ${
-                              tipoEntrega === "envio"
+                            className={`p-3 rounded-2xl text-left border transition ${tipoEntrega === "envio"
                                 ? "bg-zinc-950 text-white border-zinc-950"
                                 : "bg-white text-zinc-700 border-zinc-200"
-                            }`}
+                              }`}
                           >
                             <p className="text-xs font-black">🚚 Envío Nacional</p>
                             <p className="text-[10px] opacity-75 mt-0.5">Todo México 🇲🇽</p>
@@ -1420,11 +1416,10 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setTipoEntrega("presencial")}
-                            className={`p-3 rounded-2xl text-left border transition ${
-                              tipoEntrega === "presencial"
+                            className={`p-3 rounded-2xl text-left border transition ${tipoEntrega === "presencial"
                                 ? "bg-zinc-950 text-white border-zinc-950"
                                 : "bg-white text-zinc-700 border-zinc-200"
-                            }`}
+                              }`}
                           >
                             <p className="text-xs font-black">🤝 Personal</p>
                             <p className="text-[10px] opacity-75 mt-0.5">Pachuca, Hgo. 📍</p>
@@ -1575,9 +1570,8 @@ export default function HomePage() {
                       <div className="flex justify-between items-center">
                         <label className="text-[11px] font-bold text-zinc-600">Número de tarjeta</label>
                         <span
-                          className={`text-[10px] font-bold ${
-                            digitosActuales === 16 ? "text-emerald-600" : "text-zinc-400"
-                          }`}
+                          className={`text-[10px] font-bold ${digitosActuales === 16 ? "text-emerald-600" : "text-zinc-400"
+                            }`}
                         >
                           {digitosActuales}/16
                         </span>
@@ -1765,11 +1759,10 @@ export default function HomePage() {
                             <div className="flex justify-between items-center">
                               <span className="font-bold text-zinc-700">🤝 Entrega Personal (Pachuca)</span>
                               <span
-                                className={`px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] ${
-                                  presencial?.estado_entrega === "entregado"
+                                className={`px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] ${presencial?.estado_entrega === "entregado"
                                     ? "bg-emerald-100 text-emerald-800"
                                     : "bg-amber-100 text-amber-800"
-                                }`}
+                                  }`}
                               >
                                 {presencial?.estado_entrega || "programada"}
                               </span>

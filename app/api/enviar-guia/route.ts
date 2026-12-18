@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 function obtenerLinkRastreo(paqueteria: string, guia: string) {
   const p = paqueteria.toLowerCase();
   if (p.includes("estafeta")) {
@@ -22,16 +20,28 @@ function obtenerLinkRastreo(paqueteria: string, guia: string) {
 
 export async function POST(req: Request) {
   try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "Falta configurar RESEND_API_KEY en el servidor" },
+        { status: 500 }
+      );
+    }
+
+    const resend = new Resend(apiKey);
     const { email, nombre, id_pedido, paqueteria, numero_guia } = await req.json();
 
     if (!email || !paqueteria || !numero_guia) {
-      return NextResponse.json({ error: "Faltan datos para enviar el correo" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Faltan datos para enviar el correo" },
+        { status: 400 }
+      );
     }
 
     const linkRastreo = obtenerLinkRastreo(paqueteria, numero_guia);
 
     const { error } = await resend.emails.send({
-      from: "Flew Store <onboarding@resend.dev>", // Cuando verifiques tu dominio, cámbialo por ej. pedidos@tudominio.com
+      from: "Flew Store <onboarding@resend.dev>",
       to: [email],
       subject: `Tu pedido #${id_pedido} ya va en camino — Flew Store`,
       html: `
@@ -65,6 +75,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Error interno" }, { status: 500 });
+    return NextResponse.json(
+      { error: err?.message || "Error interno" },
+      { status: 500 }
+    );
   }
 }
