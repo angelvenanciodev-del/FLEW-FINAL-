@@ -14,7 +14,7 @@ export default function LoginUnificadoPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
 
-  const redirigirPorRol = (usuario: {
+ const redirigirPorRol = (usuario: {
     id_user: number;
     id_rol: number;
     name: string;
@@ -25,13 +25,15 @@ export default function LoginUnificadoPage() {
       localStorage.setItem("flew_user", JSON.stringify(usuario));
     } catch {}
 
-    if (usuario.id_rol === 1) {
-      router.push("/admin");
-    } else if (usuario.id_rol === 2) {
-      router.push("/empleado");
-    } else {
-      router.push("/");
-    }
+    const destino =
+      usuario.id_rol === 1
+        ? "/admin"
+        : usuario.id_rol === 2
+        ? "/empleado"
+        : "/";
+
+    // Redirección directa para evitar que se quede colgado el botón
+    window.location.href = destino;
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -40,69 +42,78 @@ export default function LoginUnificadoPage() {
     setErrorMsg("");
     setInfoMsg("");
 
-    const emailLimpio = email.trim().toLowerCase();
+    try {
+      const emailLimpio = email.trim().toLowerCase();
 
-    // 1. Intentar autenticación segura con Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email: emailLimpio,
-      password,
-    });
+      // 1. Intentar autenticación segura con Supabase Auth
+      const { data: authData, error: authError } =
+        await supabase.auth.signInWithPassword({
+          email: emailLimpio,
+          password,
+        });
 
-    if (authData?.user) {
-      // Buscar perfil en tabla normalizada "user" por auth_id o correo
-      let { data: usuario } = await supabase
-        .from("user")
-        .select("id_user, id_rol, name, apellido, email, auth_id")
-        .eq("auth_id", authData.user.id)
-        .maybeSingle();
-
-      if (!usuario) {
-        const resCorreo = await supabase
+      if (authData?.user) {
+        // Buscar perfil en tabla normalizada "user" por auth_id o correo
+        let { data: usuario } = await supabase
           .from("user")
           .select("id_user, id_rol, name, apellido, email, auth_id")
-          .ilike("email", emailLimpio)
-          .limit(1)
+          .eq("auth_id", authData.user.id)
           .maybeSingle();
 
-        usuario = resCorreo.data;
-
-        if (usuario && !usuario.auth_id) {
-          await supabase
+        if (!usuario) {
+          const resCorreo = await supabase
             .from("user")
-            .update({ auth_id: authData.user.id })
-            .eq("id_user", usuario.id_user);
-        }
-      }
+            .select("id_user, id_rol, name, apellido, email, auth_id")
+            .ilike("email", emailLimpio)
+            .limit(1)
+            .maybeSingle();
 
-      if (!usuario) {
-        setErrorMsg("Tu cuenta de acceso existe, pero no encontramos tu perfil de cliente. Regístrate para completarlo.");
-        setLoading(false);
+          usuario = resCorreo.data;
+
+          if (usuario && !usuario.auth_id) {
+            await supabase
+              .from("user")
+              .update({ auth_id: authData.user.id })
+              .eq("id_user", usuario.id_user);
+          }
+        }
+
+        if (!usuario) {
+          setErrorMsg(
+            "Tu cuenta de acceso existe, pero no encontramos tu perfil de cliente. Regístrate para completarlo."
+          );
+          return;
+        }
+
+        redirigirPorRol(usuario);
         return;
       }
 
-      redirigirPorRol(usuario);
-      return;
+      // 2. Respaldo para cuentas legacy sin contraseña creada aún en Auth
+      const { data: usuarioLegacy } = await supabase
+        .from("user")
+        .select("id_user, id_rol, name, apellido, email, auth_id")
+        .ilike("email", emailLimpio)
+        .limit(1)
+        .maybeSingle();
+
+      if (usuarioLegacy && !usuarioLegacy.auth_id) {
+        redirigirPorRol(usuarioLegacy);
+        return;
+      }
+
+      setErrorMsg(
+        authError?.message === "Invalid login credentials"
+          ? "Correo o contraseña incorrectos. Verifica tus datos."
+          : authError?.message || "No pudimos iniciar sesión."
+      );
+    } catch (err: any) {
+      setErrorMsg(
+        err?.message || "Error de conexión al verificar tus credenciales."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    // 2. Respaldo para cuentas legacy sin contraseña creada aún en Auth
-    const { data: usuarioLegacy } = await supabase
-      .from("user")
-      .select("id_user, id_rol, name, apellido, email, auth_id")
-      .ilike("email", emailLimpio)
-      .limit(1)
-      .maybeSingle();
-
-    if (usuarioLegacy && !usuarioLegacy.auth_id) {
-      redirigirPorRol(usuarioLegacy);
-      return;
-    }
-
-    setErrorMsg(
-      authError?.message === "Invalid login credentials"
-        ? "Correo o contraseña incorrectos. Verifica tus datos."
-        : authError?.message || "No pudimos iniciar sesión."
-    );
-    setLoading(false);
   };
 
   const handleRecuperarPassword = async () => {
