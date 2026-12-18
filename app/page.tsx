@@ -669,7 +669,7 @@ export default function HomePage() {
                 DISEÑADO PARA TI.
               </h1>
               <p className="text-zinc-400 text-xs sm:text-sm max-w-lg leading-relaxed">
-                Selección exclusiva de gymwear importado. Darc Sport, Gymshark, YoungLA y las mejores marcas. Compra en línea con envío nacional garantizado o coordina tu entrega personal en Pachuca.
+                Descubre nuestra selección de prendas exclusivas de edición limitada, elegidas para quienes buscan destacar con estilo dentro y fuera del gimnasio.Compra en línea de forma fácil y segura. Realizamos envíos a todo México o, coordina tu entrega personal en Pachuca.
               </p>
             </div>
 
