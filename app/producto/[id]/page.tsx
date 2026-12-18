@@ -288,12 +288,7 @@ function ContenidoDetalleProducto() {
                   <span className="text-xs font-bold text-zinc-400">MXN</span>
                 </p>
               </div>
-              const coloresUnicos: string[] = Array.from(
-              new Set((producto.produ_talla || []).map((pt: any) = pt.color || "Único"))
-              );
-              const tallasDelColor = (producto.produ_talla || []).filter(
-              (pt: any) = (pt.color || "Único") === colorSeleccionado
-              );
+              
               {coloresUnicos.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
