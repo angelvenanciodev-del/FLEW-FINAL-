@@ -103,7 +103,7 @@ function ContenidoExito() {
 
           <div className="space-y-2.5 pt-2">
             <Link
-              href="/perfil"
+              href="/?pedidos=true"
               className="block w-full bg-zinc-950 text-white font-black text-xs uppercase tracking-[0.15em] py-4 rounded-full hover:bg-zinc-800 transition"
             >
               Ver Mis Pedidos y Rastreo

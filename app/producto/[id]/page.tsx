@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
- function ContenidoDetalleProducto() {
+function ContenidoDetalleProducto() {
   const params = useParams();
   const router = useRouter();
   const idProducto = params?.id;
@@ -13,17 +13,18 @@ import { supabase } from "@/lib/supabase";
   const [cargando, setCargando] = useState(true);
   const [fotoActiva, setFotoActiva] = useState<string>("");
   const [tallaSeleccionada, setTallaSeleccionada] = useState<any>(null);
+  const [colorSeleccionado, setColorSeleccionado] = useState<string>("");
   const [esFavorito, setEsFavorito] = useState(false);
   const [mensajeBolsa, setMensajeBolsa] = useState("");
   const [relacionados, setRelacionados] = useState<any[]>([]);
 
   useEffect(() => {
-  if (!idProducto) return;
-  try {
-    const guardados: number[] = JSON.parse(localStorage.getItem("flew_favs") || "[]");
-    setEsFavorito(guardados.includes(Number(idProducto)));
-  } catch {}
-}, [idProducto]);
+    if (!idProducto) return;
+    try {
+      const guardados: number[] = JSON.parse(localStorage.getItem("flew_favs") || "[]");
+      setEsFavorito(guardados.includes(Number(idProducto)));
+    } catch { }
+  }, [idProducto]);
 
   useEffect(() => {
     if (!idProducto) return;
@@ -35,7 +36,7 @@ import { supabase } from "@/lib/supabase";
         .select(`
           *,
           categoria(id_categ, name_cate, etiqueta),
-          produ_talla(id_prod_talla, id_talla, stock, tallas(id_talla, etiqueta_talla))
+          produ_talla(id_prod_talla, id_talla, stock, color, imagen_url, tallas(id_talla, etiqueta_talla))
         `)
         .eq("id", Number(idProducto))
         .maybeSingle();
@@ -46,12 +47,14 @@ import { supabase } from "@/lib/supabase";
           Array.isArray(prod.imagenes) && prod.imagenes.length > 0
             ? prod.imagenes
             : prod.imagen
-            ? [prod.imagen]
-            : [];
+              ? [prod.imagen]
+              : [];
         setFotoActiva(listaFotos[0] || "");
 
         const disponibles = prod.produ_talla?.filter((pt: any) => pt.stock > 0) || [];
-        setTallaSeleccionada(disponibles[0] || prod.produ_talla?.[0] || null);
+        const inicial = disponibles[0] || prod.produ_talla?.[0] || null;
+        setTallaSeleccionada(inicial);
+        setColorSeleccionado(inicial?.color || "Único");
 
         try {
           const favsRaw = localStorage.getItem("flew_favs");
@@ -59,7 +62,7 @@ import { supabase } from "@/lib/supabase";
             const favs = JSON.parse(favsRaw);
             setEsFavorito(Array.isArray(favs) && favs.includes(prod.id));
           }
-        } catch {}
+        } catch { }
 
         if (prod.id_cate) {
           const { data: rel } = await supabase
@@ -88,7 +91,7 @@ import { supabase } from "@/lib/supabase";
         : [...lista, producto.id];
       localStorage.setItem("flew_favs", JSON.stringify(nuevaLista));
       setEsFavorito(!esFavorito);
-    } catch {}
+    } catch { }
   };
 
   const agregarABolsa = (irAlCheckout = false) => {
@@ -101,10 +104,11 @@ import { supabase } from "@/lib/supabase";
       id: producto.id,
       nombre: producto.nombre,
       precio: Number(producto.precio),
-      imagen: producto.imagen,
+      imagen: tallaSeleccionada.imagen_url || producto.imagen,
       id_prod_talla: tallaSeleccionada.id_prod_talla,
       id_talla: tallaSeleccionada.id_talla,
       talla: tallaSeleccionada.tallas?.etiqueta_talla || "L",
+      color: tallaSeleccionada.color || colorSeleccionado || "Único",
       stockMax: tallaSeleccionada.stock,
       cantidad: 1,
     };
@@ -129,7 +133,8 @@ import { supabase } from "@/lib/supabase";
         (item: any) =>
           item.id === producto.id &&
           (item.id_prod_talla === tallaSeleccionada.id_prod_talla ||
-            item.talla === tallaSeleccionada.tallas?.etiqueta_talla)
+            item.talla === tallaSeleccionada.tallas?.etiqueta_talla &&
+            item.color === (tallaSeleccionada.color || "Único"))
       );
 
       if (idx >= 0) {
@@ -180,8 +185,15 @@ import { supabase } from "@/lib/supabase";
     Array.isArray(producto.imagenes) && producto.imagenes.length > 0
       ? producto.imagenes
       : producto.imagen
-      ? [producto.imagen]
-      : [];
+        ? [producto.imagen]
+        : [];
+  const coloresUnicos: string[] = Array.from(
+    new Set((producto.produ_talla || []).map((pt: any) => pt.color || "Único"))
+  );
+
+  const tallasDelColor = (producto.produ_talla || []).filter(
+    (pt: any) => (pt.color || "Único") === colorSeleccionado
+  );
 
   const stockActual = tallaSeleccionada?.stock ?? 0;
 
@@ -226,11 +238,10 @@ import { supabase } from "@/lib/supabase";
                   <button
                     key={idx}
                     onClick={() => setFotoActiva(url)}
-                    className={`w-16 h-20 sm:w-20 sm:h-24 rounded-2xl overflow-hidden border-2 transition shrink-0 ${
-                      fotoActiva === url
-                        ? "border-zinc-950 opacity-100"
-                        : "border-transparent opacity-60 hover:opacity-100"
-                    }`}
+                    className={`w-16 h-20 sm:w-20 sm:h-24 rounded-2xl overflow-hidden border-2 transition shrink-0 ${fotoActiva === url
+                      ? "border-zinc-950 opacity-100"
+                      : "border-transparent opacity-60 hover:opacity-100"
+                      }`}
                   >
                     <img
                       src={url}
@@ -277,6 +288,53 @@ import { supabase } from "@/lib/supabase";
                   <span className="text-xs font-bold text-zinc-400">MXN</span>
                 </p>
               </div>
+              const coloresUnicos: string[] = Array.from(
+              new Set((producto.produ_talla || []).map((pt: any) = pt.color || "Único"))
+              );
+              const tallasDelColor = (producto.produ_talla || []).filter(
+              (pt: any) = (pt.color || "Único") === colorSeleccionado
+              );
+              {coloresUnicos.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black uppercase tracking-wider text-zinc-950">
+                      Color
+                    </span>
+                    <span className="text-xs font-semibold text-zinc-500">
+                      {colorSeleccionado}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {coloresUnicos.map((col) => {
+                      const activo = colorSeleccionado === col;
+                      return (
+                        <button
+                          key={col}
+                          onClick={() => {
+                            setColorSeleccionado(col);
+                            const variantes = (producto.produ_talla || []).filter(
+                              (pt: any) => (pt.color || "Único") === col
+                            );
+                            const primeraConStock =
+                              variantes.find((pt: any) => pt.stock > 0) || variantes[0] || null;
+                            setTallaSeleccionada(primeraConStock);
+                            if (primeraConStock?.imagen_url) {
+                              setFotoActiva(primeraConStock.imagen_url);
+                            }
+                          }}
+                          className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider border transition ${activo
+                            ? "bg-zinc-950 text-white border-zinc-950"
+                            : "bg-white text-zinc-950 border-zinc-300 hover:border-zinc-950"
+                            }`}
+                        >
+                          {col}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -297,13 +355,12 @@ import { supabase } from "@/lib/supabase";
                       <button
                         key={pt.id_prod_talla}
                         onClick={() => setTallaSeleccionada(pt)}
-                        className={`min-w-[3.5rem] px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-wider border transition ${
-                          seleccionada
-                            ? "bg-zinc-950 text-white border-zinc-950"
-                            : sinStock
+                        className={`min-w-[3.5rem] px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-wider border transition ${seleccionada
+                          ? "bg-zinc-950 text-white border-zinc-950"
+                          : sinStock
                             ? "bg-zinc-50 text-zinc-300 border-zinc-200 line-through"
                             : "bg-white text-zinc-950 border-zinc-300 hover:border-zinc-950"
-                        }`}
+                          }`}
                       >
                         {pt.tallas?.etiqueta_talla || "U"}
                       </button>
@@ -325,11 +382,10 @@ import { supabase } from "@/lib/supabase";
                   <button
                     onClick={toggleFavorito}
                     aria-label="Guardar en favoritos"
-                    className={`w-14 rounded-full border flex items-center justify-center transition ${
-                      esFavorito
-                        ? "bg-zinc-950 text-white border-zinc-950"
-                        : "bg-white text-zinc-950 border-zinc-300 hover:border-zinc-950"
-                    }`}
+                    className={`w-14 rounded-full border flex items-center justify-center transition ${esFavorito
+                      ? "bg-zinc-950 text-white border-zinc-950"
+                      : "bg-white text-zinc-950 border-zinc-300 hover:border-zinc-950"
+                      }`}
                   >
                     <span className="text-base">{esFavorito ? "♥" : "♡"}</span>
                   </button>

@@ -37,7 +37,11 @@ export default function EmpleadoPage() {
       .order("id", { ascending: false });
     const { data: envs } = await supabase
       .from("envios")
-      .select("*, direccion(calle, numero, colonia, cod_postal, codigo_postal(ciudad, estado))")
+      .select(`
+        *,
+        direccion(calle, numero, colonia, cod_postal, codigo_postal(ciudad, estado)),
+        pedido(id_pedido, user(name, apellido, email))
+      `)
       .order("id_envio", { ascending: false });
     const { data: pres } = await supabase
       .from("entrega_presencial")
@@ -155,7 +159,7 @@ export default function EmpleadoPage() {
     alert("Prenda registrada en el inventario.");
   };
 
-  const asignarPaqueteriaYEnviar = async (id_envio: number) => {
+  const asignarPaqueteriaYEnviar = async (env: any ) => {
     const paq = prompt(
       "Paquetería utilizada (Ej. Estafeta, DHL, FedEx, Correos de México):",
       "Estafeta"
@@ -172,10 +176,27 @@ export default function EmpleadoPage() {
         numero_guia: guia.trim(),
         estado_envio: "enviado",
       })
-      .eq("id_envio", id_envio);
+      .eq("id_envio", env.id_envio);
 
     if (error) return alert("Error actualizando envío: " + error.message);
+    
+    // Enviar correo automático al cliente si tenemos su email
+    const cliente = env.pedido?.user;
+    if (cliente?.email) {
+      await fetch("/api/enviar-guia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cliente.email,
+          nombre: cliente.name,
+          id_pedido: env.id_pedido,
+          paqueteria: paq.trim(),
+          numero_guia: guia.trim(),
+        }),
+      });
+    }
     cargarOperacion();
+    alert("Guía guardada y notificación enviada al cliente.");
   };
 
   const marcarEnvioEntregado = async (id_envio: number) => {
@@ -370,7 +391,7 @@ export default function EmpleadoPage() {
                         <div className="pt-1">
                           {estado === "preparando" ? (
                             <button
-                              onClick={() => asignarPaqueteriaYEnviar(env.id_envio)}
+                              onClick={() => asignarPaqueteriaYEnviar(env)}
                               className="bg-zinc-950 text-white text-[11px] font-black uppercase tracking-wider px-4 py-2 rounded-full hover:bg-zinc-800 transition"
                             >
                               Asignar Guía y Despachar

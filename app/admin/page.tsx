@@ -24,6 +24,7 @@ export default function AdminDuenoPage() {
   const [idCate, setIdCate] = useState("");
   const [idTalla, setIdTalla] = useState("3");
   const [stock, setStock] = useState("5");
+  const [color, setColor] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [subiendo, setSubiendo] = useState(false);
 
@@ -34,6 +35,7 @@ export default function AdminDuenoPage() {
   // Gestión de Categorías
   const [nuevaCatNombre, setNuevaCatNombre] = useState("");
   const [nuevaCatEtiqueta, setNuevaCatEtiqueta] = useState("");
+  const [nuevaCatDescripcion, setNuevaCatDescripcion] = useState("");
   const [catEditando, setCatEditando] = useState<any>(null);
 
   // Formulario para alta rápida de empleado
@@ -75,7 +77,7 @@ export default function AdminDuenoPage() {
             return;
           }
         }
-      } catch {}
+      } catch { }
 
       router.replace("/login");
     };
@@ -99,7 +101,7 @@ export default function AdminDuenoPage() {
     const { data: tals } = await supabase.from("tallas").select("*");
     const { data: prods } = await supabase
       .from("productos")
-      .select("*, categoria(name_cate, etiqueta), produ_talla(id_prod_talla, id_talla, stock, tallas(etiqueta_talla))")
+      .select("*, categoria(name_cate, etiqueta), produ_talla(id_prod_talla, id_talla, stock, color, imagen_url, tallas(etiqueta_talla))")
       .order("id", { ascending: false });
     const { data: peds } = await supabase
       .from("pedido")
@@ -132,7 +134,7 @@ export default function AdminDuenoPage() {
     await supabase.auth.signOut();
     try {
       localStorage.removeItem("flew_user");
-    } catch {}
+    } catch { }
     router.push("/login");
   };
 
@@ -144,6 +146,7 @@ export default function AdminDuenoPage() {
       {
         name_cate: nuevaCatNombre.trim(),
         etiqueta: nuevaCatEtiqueta.trim().toUpperCase() || null,
+        descripcion: nuevaCatDescripcion.trim() || null,
       },
     ]);
     if (error) return alert("Error creando categoría: " + error.message);
@@ -218,13 +221,14 @@ export default function AdminDuenoPage() {
     }
 
     await supabase.from("produ_talla").insert([
-      { id_produ: prodCreado.id, id_talla: Number(idTalla), stock: Number(stock) },
+      { id_produ: prodCreado.id, id_talla: Number(idTalla), stock: Number(stock), color: color.trim() || "Único", },
     ]);
 
     setNombre("");
     setDescripcion("");
     setPrecio("");
     setStock("5");
+    setColor(""); // <-- Agrega esta línea
     setArchivos([]);
     setSubiendo(false);
     cargarTodo();
@@ -242,6 +246,7 @@ export default function AdminDuenoPage() {
       id_prod_talla: pt?.id_prod_talla || null,
       id_talla: pt?.id_talla || 3,
       stock: pt?.stock ?? 0,
+      color: pt?.color || "Único", // <-- Agrega esta línea
     });
   };
 
@@ -266,6 +271,7 @@ export default function AdminDuenoPage() {
         .update({
           id_talla: Number(prodEditando.id_talla),
           stock: Number(prodEditando.stock),
+          color: prodEditando.color?.trim() || "Único", // <-- Agrega esta línea
         })
         .eq("id_prod_talla", prodEditando.id_prod_talla);
     }
@@ -540,11 +546,10 @@ export default function AdminDuenoPage() {
             <button
               key={tab.id}
               onClick={() => setTabActiva(tab.id as any)}
-              className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition ${
-                tabActiva === tab.id
+              className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition ${tabActiva === tab.id
                   ? "bg-zinc-950 text-white"
                   : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950"
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -594,7 +599,7 @@ export default function AdminDuenoPage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                     Precio MXN
@@ -624,6 +629,18 @@ export default function AdminDuenoPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+                    Color
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Negro"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    className="w-full bg-white border border-zinc-200 focus:border-zinc-950 px-3 py-2.5 rounded-2xl text-sm outline-none transition"
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
@@ -804,6 +821,19 @@ export default function AdminDuenoPage() {
                   className="w-full bg-white border border-zinc-200 focus:border-zinc-950 px-3.5 py-2.5 rounded-2xl text-sm uppercase outline-none transition"
                 />
               </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+                  Descripción (Opcional)
+                </label>
+                <input
+                  type="text"
+                  value={nuevaCatDescripcion}
+                  onChange={(e) => setNuevaCatDescripcion(e.target.value)}
+                  placeholder="Ej. Ropa deportiva y cortes baggy"
+                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-sm"
+                />
+              </div>
+
 
               <button
                 type="submit"
@@ -907,11 +937,10 @@ export default function AdminDuenoPage() {
                           Orden #{ped.id_pedido} — {ped.user?.name} {ped.user?.apellido}
                         </p>
                         <span
-                          className={`text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase ${
-                            estadoActual === "entregado"
+                          className={`text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase ${estadoActual === "entregado"
                               ? "bg-emerald-100 text-emerald-800"
                               : "bg-zinc-200 text-zinc-800"
-                          }`}
+                            }`}
                         >
                           {estadoActual}
                         </span>

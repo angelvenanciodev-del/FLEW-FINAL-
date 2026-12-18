@@ -35,6 +35,17 @@ export default function HomePage() {
   const [misPedidos, setMisPedidos] = useState<any[]>([]);
   const [cargandoPedidos, setCargandoPedidos] = useState(false);
 
+  // Abrir automáticamente "Mis Pedidos" si viene desde /exito?pedidos=true
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("pedidos") === "true") {
+        setMisPedidosAbierto(true);
+        // Limpia el parámetro de la URL
+        window.history.replaceState({}, "", "/");
+      }
+    }
+  }, []);
   const cargarTienda = async () => {
     let userParsed = null;
     try {
@@ -646,15 +657,15 @@ export default function HomePage() {
           <div className="max-w-7xl mx-auto px-6 sm:px-10 py-12 sm:py-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase">
-                <span>NEW DROP 2026</span>
+                <span>NEW DROP {new Date().getFullYear()}</span>
                 <span className="text-zinc-400">•</span>
                 <span className="text-zinc-300">STREETWEAR & GYMWEAR</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight uppercase leading-none">
-                DISEÑADO PARA DESTACAR.
+                DISEÑADO PARA TI.
               </h1>
               <p className="text-zinc-400 text-xs sm:text-sm max-w-lg leading-relaxed">
-                Piezas seleccionadas de edición limitada. Compra en línea con envío nacional asegurado o coordina tu entrega personal en Pachuca.
+                Selección exclusiva de gymwear importado. Darc Sport, Gymshark, YoungLA y las mejores marcas. Compra en línea con envío nacional garantizado o coordina tu entrega personal en Pachuca.
               </p>
             </div>
 
@@ -804,7 +815,7 @@ export default function HomePage() {
                         type="button"
                         disabled={stock === 0}
                         onClick={() => agregarAlCarrito(prod)}
-                        aria-label="Agregar rápido a la cesta"
+                        aria-label="Agregar rápido a la maleta"
                         title={stock > 0 ? "Agregar rápido" : "Agotado"}
                         className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-30 flex items-center justify-center shadow-md transition transform active:scale-95"
                       >
@@ -877,7 +888,7 @@ export default function HomePage() {
           <div className="space-y-2">
             <p className="font-black text-white text-base tracking-[0.18em] uppercase">FLEW STORE</p>
             <p className="text-zinc-400 leading-relaxed max-w-xs">
-              Ropa urbana, gorras y accesorios seleccionados. Calidad garantizada en cada entrega.
+              Seleccion exclusiva de gymwear importado. Darc Sport,Gymshark,YoungLA y las mejores marcas. Calidad garantizada en cada entrega.
             </p>
           </div>
           <div className="space-y-2">
@@ -889,7 +900,7 @@ export default function HomePage() {
             <p className="font-bold text-white uppercase tracking-wider">Atención Directa</p>
             <p>
               <a
-                href="https://www.instagram.com/flew_store.mx?igsh=MXhucDlnbHBpNnB6ag=="
+                href="https://www.instagram.com/flew_store_/"
                 target="_blank"
                 rel="noreferrer"
                 className="text-white font-semibold hover:underline"
@@ -1196,7 +1207,7 @@ export default function HomePage() {
                   }}
                   className="w-full bg-zinc-950 text-white py-3.5 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-800 transition"
                 >
-                  Agregar a la Cesta
+                  Agregar a la Maleta
                 </button>
                 <button
                   type="button"
@@ -1213,7 +1224,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* DRAWER DERECHO: TU CESTA, LISTA DE DESEOS Y CHECKOUT LIMPIO */}
+      {/* DRAWER DERECHO: TU MALETA, LISTA DE DESEOS Y CHECKOUT LIMPIO */}
       {carritoAbierto && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex justify-end z-50">
           <div className="bg-white w-full max-w-md h-full p-6 flex flex-col justify-between overflow-y-auto shadow-2xl">
@@ -1232,7 +1243,7 @@ export default function HomePage() {
                         : "border-transparent text-zinc-400 hover:text-zinc-700"
                     }`}
                   >
-                    Tu Cesta ({totalPiezas})
+                    Tu Maleta ({totalPiezas})
                   </button>
                   <button
                     onClick={() => setTabDrawerDerecho("favoritos")}
@@ -1294,7 +1305,7 @@ export default function HomePage() {
                                 onClick={() => agregarAlCarrito(fav)}
                                 className="mt-1.5 text-[11px] font-black underline text-zinc-950"
                               >
-                                + Mover a la cesta
+                                + Mover a la maleta
                               </button>
                             </div>
                           </div>
@@ -1311,7 +1322,7 @@ export default function HomePage() {
                 </>
               )}
 
-              {/* PESTAÑA: TU CESTA (PASO 1) */}
+              {/* PESTAÑA: TU MALETA (PASO 1) */}
               {tabDrawerDerecho === "cesta" && pasoCheckout === "carrito" && (
                 <>
                   {carrito.length === 0 ? (
@@ -1319,7 +1330,7 @@ export default function HomePage() {
                       <div className="w-12 h-12 rounded-full bg-zinc-100 mx-auto flex items-center justify-center text-lg">
                         🛍️
                       </div>
-                      <p className="text-sm font-bold text-zinc-900">Tu cesta está vacía</p>
+                      <p className="text-sm font-bold text-zinc-900">Tu maleta está vacía</p>
                       <p className="text-xs text-zinc-500 max-w-xs mx-auto">
                         Agrega prendas urbanas o accesorios para comenzar tu pedido.
                       </p>
