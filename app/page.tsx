@@ -529,7 +529,7 @@ export default function HomePage() {
       <div>
         {/* BARRA SUPERIOR DE ANUNCIOS (Estilo Gymshark / Dandy Hats) */}
         <div className="bg-zinc-950 text-white text-[11px] font-semibold tracking-wider uppercase py-2 px-4 text-center">
-          ENVÍOS A TODO MÉXICO 🇲🇽 &nbsp;•&nbsp; ENTREGAS PERSONALES EN PACHUCA, HGO. 📍
+          ENVÍOS A TODO MÉXICO 🇲🇽 &nbsp;•&nbsp; ENVÍO EXPRESS GRATIS EN COMPRAS +$3,000 &nbsp;•&nbsp; ENTREGAS PERSONALES EN PACHUCA, HGO. 📍
         </div>
 
         {/* ENCABEZADO LIMPIO DE 3 COLUMNAS + BUSCADOR */}
