@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 
 function obtenerLinkRastreo(paqueteria: string, guia: string) {
   const p = paqueteria.toLowerCase();
@@ -13,6 +13,7 @@ function obtenerLinkRastreo(paqueteria: string, guia: string) {
     return `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(guia)}`;
   }
   if (p.includes("correos")) {
+    // Opcional: puedes cambiarlo a `https://t.17track.net/es#nums=${encodeURIComponent(guia)}` para que abra el rastreo directo
     return `https://www.correosdemexico.gob.mx/SSLServicios/SeguimientoEnvio/Seguimiento.aspx`;
   }
   return "";
@@ -20,15 +21,16 @@ function obtenerLinkRastreo(paqueteria: string, guia: string) {
 
 export async function POST(req: Request) {
   try {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
+    const emailUser = process.env.EMAIL_USER;
+    const emailPass = process.env.EMAIL_PASS;
+
+    if (!emailUser || !emailPass) {
       return NextResponse.json(
-        { error: "Falta configurar RESEND_API_KEY en el servidor" },
+        { error: "Falta configurar EMAIL_USER o EMAIL_PASS en el servidor" },
         { status: 500 }
       );
     }
 
-    const resend = new Resend(apiKey);
     const { email, nombre, id_pedido, paqueteria, numero_guia } = await req.json();
 
     if (!email || !paqueteria || !numero_guia) {
@@ -40,9 +42,17 @@ export async function POST(req: Request) {
 
     const linkRastreo = obtenerLinkRastreo(paqueteria, numero_guia);
 
-    const { error } = await resend.emails.send({
-      from: "Flew Store <onboarding@resend.dev>",
-      to: [email],
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: emailUser,
+        pass: emailPass,
+      },
+    });
+
+    await transporter.sendMail({
+      from: `"Flew Store" <${emailUser}>`,
+      to: email,
       subject: `Tu pedido #${id_pedido} ya va en camino — Flew Store`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #09090b;">
@@ -68,10 +78,6 @@ export async function POST(req: Request) {
         </div>
       `,
     });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
 
     return NextResponse.json({ ok: true });
   } catch (err: any) {
