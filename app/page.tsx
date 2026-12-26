@@ -29,6 +29,7 @@ export default function HomePage() {
   const [notasPedido, setNotasPedido] = useState("");
   // Paqueterías y Envío Express gratis (+$3,000)
   const [paqueteriaSeleccionada, setPaqueteriaSeleccionada] = useState("Estafeta Estándar");
+  const [paqueterias, setPaqueterias] = useState<any[]>([]);
 
   // Horarios ocupados de entrega presencial (Pachuca)
   const [fechaEntrega, setFechaEntrega] = useState("");
@@ -112,6 +113,16 @@ export default function HomePage() {
 
     if (hrs && hrs.length > 0) {
       setHorariosDisponibles(hrs.map((h: any) => h.hora));
+    }
+    const { data: paqs } = await supabase
+      .from("paqueterias")
+      .select("*")
+      .eq("activo", true)
+      .order("id", { ascending: true });
+
+    if (paqs && paqs.length > 0) {
+      setPaqueterias(paqs);
+      setPaqueteriaSeleccionada(paqs[0].nombre);
     }
 
     if (cats) setCategorias(cats);
@@ -307,26 +318,22 @@ export default function HomePage() {
   );
   const totalPiezas = carrito.reduce((acc, i) => acc + Number(i.cantidad), 0);
 
-  // Lógica de Envío Express gratis a partir de $3,000 MXN
+  // Lógica de Envío Express gratis a partir de $3,000 MXN y costo dinámico desde Supabase
   const esEnvioGratisExpress = totalCarrito >= 3000;
-  const OPCIONES_PAQUETERIA = [
-    { id: "Estafeta Estándar", label: "Estafeta Estándar (3-5 días)", extra: 0 },
-    { id: "DHL", label: "DHL Express", extra: 0 },
-    { id: "FedEx", label: "FedEx", extra: 0 },
-    {
-      id: "Estafeta Express",
-      label: esEnvioGratisExpress
-        ? "Estafeta Express (GRATIS por +$3,000)"
-        : "Estafeta Express (1-2 días)",
-      extra: 0,
-    },
-  ];
+  const paqueteriaActual = paqueterias.find((p) => p.nombre === paqueteriaSeleccionada);
+  const aplicaGratis = esEnvioGratisExpress && Boolean(paqueteriaActual?.es_gratis_3000);
+  const costoEnvio =
+    tipoEntrega === "presencial" || aplicaGratis
+      ? 0
+      : Number(paqueteriaActual?.costo || 0);
+  const totalFinal = totalCarrito + costoEnvio;
 
   useEffect(() => {
-    if (esEnvioGratisExpress) {
-      setPaqueteriaSeleccionada("Estafeta Express");
+    if (esEnvioGratisExpress && paqueterias.length > 0) {
+      const gratis = paqueterias.find((p) => p.es_gratis_3000);
+      if (gratis) setPaqueteriaSeleccionada(gratis.nombre);
     }
-  }, [esEnvioGratisExpress]);
+  }, [esEnvioGratisExpress, paqueterias]);
 
   // Consultar horarios ya ocupados en Supabase para la fecha seleccionada
   useEffect(() => {
@@ -385,7 +392,7 @@ export default function HomePage() {
         {
           id_usu: usuarioActivo.id_user,
           tipo_entrega: tipoEntrega,
-          total: totalCarrito,
+          total: totalFinal,
           estado_pedido: "pagado",
         },
       ])
@@ -422,7 +429,7 @@ export default function HomePage() {
       {
         id_pedido: pedidoData.id_pedido,
         metodo_pag: `tarjeta_****${ultimos4}`,
-        monto: totalCarrito,
+        monto: totalFinal,
         moneda: "MXN",
         estado_pag: "completado",
         fecha_pag: new Date().toISOString(),
@@ -498,7 +505,7 @@ export default function HomePage() {
         {
           id_usu: usuarioActivo.id_user,
           tipo_entrega: tipoEntrega,
-          total: totalCarrito,
+          total: totalFinal,
           estado_pedido: "pendiente_pago",
         },
       ])
@@ -528,7 +535,7 @@ export default function HomePage() {
       {
         id_pedido: pedidoData.id_pedido,
         metodo_pag: "mercado_pago",
-        monto: totalCarrito,
+        monto: totalFinal,
         moneda: "MXN",
         estado_pag: "pendiente",
         fecha_pag: new Date().toISOString(),
@@ -1515,11 +1522,15 @@ export default function HomePage() {
                               onChange={(e) => setPaqueteriaSeleccionada(e.target.value)}
                               className="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-zinc-950"
                             >
-                              {OPCIONES_PAQUETERIA.map((op) => (
-                                <option key={op.id} value={op.id}>
-                                  {op.label}
-                                </option>
-                              ))}
+                              {paqueterias.map((op) => {
+                                const gratis = esEnvioGratisExpress && op.es_gratis_3000;
+                                return (
+                                  <option key={op.id} value={op.nombre}>
+                                    {op.nombre} {op.descripcion ? `(${op.descripcion})` : ""} —{" "}
+                                    {gratis ? "GRATIS" : `$${Number(op.costo).toLocaleString("es-MX")} MXN`}
+                                  </option>
+                                );
+                              })}
                             </select>
                             {esEnvioGratisExpress && (
                               <p className="text-[11px] font-bold text-emerald-700">
@@ -1592,11 +1603,17 @@ export default function HomePage() {
                         </div>
                         <div className="flex justify-between text-xs text-zinc-500">
                           <span>Envío</span>
-                          <span className="text-emerald-600 font-bold">GRATIS</span>
+                          {costoEnvio === 0 ? (
+                            <span className="text-emerald-600 font-bold">GRATIS</span>
+                          ) : (
+                            <span className="font-bold text-zinc-900">
+                              ${costoEnvio.toLocaleString("es-MX")} MXN
+                            </span>
+                          )}
                         </div>
                         <div className="flex justify-between font-black text-base text-zinc-950">
                           <span>TOTAL</span>
-                          <span>${totalCarrito.toLocaleString("es-MX")} MXN</span>
+                          <span>${totalFinal.toLocaleString("es-MX")} MXN</span>
                         </div>
 
                         {!usuarioActivo ? (
@@ -1697,9 +1714,9 @@ export default function HomePage() {
                         </span>
                       </div>
                     ))}
-                    <div className="border-t border-zinc-200 pt-2 flex justify-between font-black text-sm text-zinc-950">
+                   <div className="border-t border-zinc-200 pt-2 flex justify-between font-black text-sm text-zinc-950">
                       <span>Total a pagar</span>
-                      <span>${totalCarrito.toLocaleString("es-MX")} MXN</span>
+                      <span>${totalFinal.toLocaleString("es-MX")} MXN</span>
                     </div>
                   </div>
 
@@ -1788,7 +1805,7 @@ export default function HomePage() {
                       type="submit"
                       className="w-2/3 bg-zinc-950 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-800 transition disabled:opacity-50"
                     >
-                      {procesando ? "Procesando..." : `Pagar $${totalCarrito.toLocaleString("es-MX")}`}
+                      {procesando ? "Procesando..." : `Pagar $${totalFinal.toLocaleString("es-MX")}`}
                     </button>
                   </div>
                   <button
