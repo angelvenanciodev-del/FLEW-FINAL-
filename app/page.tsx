@@ -88,7 +88,7 @@ export default function HomePage() {
         const params = new URLSearchParams(window.location.search);
         if (params.get("checkout") === "1") {
           setTabDrawerDerecho("cesta");
-          setPasoCheckout("pago");
+          setPasoCheckout("carrito");
           setCarritoAbierto(true);
         } else if (params.get("bolsa") === "1") {
           setTabDrawerDerecho("cesta");
