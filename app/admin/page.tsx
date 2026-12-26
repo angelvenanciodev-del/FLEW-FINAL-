@@ -43,6 +43,9 @@ export default function AdminDuenoPage() {
   const [nuevoEmpApellido, setNuevoEmpApellido] = useState("");
   const [nuevoEmpEmail, setNuevoEmpEmail] = useState("");
   const [nuevoEmpTel, setNuevoEmpTel] = useState("");
+  // Gestión de Horarios de Entrega Presencial (Pachuca)
+  const [listaHorarios, setListaHorarios] = useState<any[]>([]);
+  const [nuevaHora, setNuevaHora] = useState("");
 
   useEffect(() => {
     const validarAcceso = async () => {
@@ -128,6 +131,11 @@ export default function AdminDuenoPage() {
     if (prods) setProductos(prods);
     if (peds) setPedidos(peds);
     if (usrs) setUsuarios(usrs);
+    const { data: hrs } = await supabase
+      .from("horarios_entrega")
+      .select("*")
+      .order("id", { ascending: true });
+    if (hrs) setListaHorarios(hrs);
   };
 
   const cerrarSesion = async () => {
@@ -335,6 +343,36 @@ export default function AdminDuenoPage() {
     if (!confirm(`¿Seguro que deseas eliminar la cuenta de ${nombreUser}?`)) return;
     const { error } = await supabase.from("user").delete().eq("id_user", id_user);
     if (error) return alert("No se pudo eliminar (tiene pedidos asociados): " + error.message);
+    cargarTodo();
+  };
+  // --- GESTIÓN DE HORARIOS DE ENTREGA (PACHUCA) ---
+  const agregarHora = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nuevaHora.trim()) return;
+    const { error } = await supabase
+      .from("horarios_entrega")
+      .insert([{ hora: nuevaHora.trim(), activo: true }]);
+    if (error) return alert("Error agregando horario: " + error.message);
+    setNuevaHora("");
+    cargarTodo();
+  };
+
+  const toggleHora = async (id: number, activoActual: boolean) => {
+    const { error } = await supabase
+      .from("horarios_entrega")
+      .update({ activo: !activoActual })
+      .eq("id", id);
+    if (error) return alert("Error actualizando horario: " + error.message);
+    cargarTodo();
+  };
+
+  const eliminarHora = async (id: number) => {
+    if (!confirm("¿Eliminar este horario de la lista?")) return;
+    const { error } = await supabase
+      .from("horarios_entrega")
+      .delete()
+      .eq("id", id);
+    if (error) return alert("Error eliminando horario: " + error.message);
     cargarTodo();
   };
 
@@ -913,6 +951,64 @@ export default function AdminDuenoPage() {
         {/* PESTAÑA 3: PEDIDOS Y ENTREGAS */}
         {tabActiva === "pedidos" && (
           <div className="space-y-3">
+            {/* Control de Horarios Disponibles (Pachuca) */}
+            <div className="bg-zinc-50 border border-zinc-200/90 p-5 rounded-3xl space-y-4 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-[0.15em] text-zinc-950">
+                    Horarios de Entrega Presencial (Pachuca)
+                  </h3>
+                  <p className="text-[11px] text-zinc-500">
+                    Los horarios activos aparecerán en la tienda. Los ocultos no se mostrarán al cliente.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={agregarHora} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Ej. 05:00 PM"
+                  value={nuevaHora}
+                  onChange={(e) => setNuevaHora(e.target.value)}
+                  className="flex-1 bg-white border border-zinc-200 focus:border-zinc-950 rounded-2xl px-4 py-2 text-xs outline-none"
+                />
+                <button
+                  type="submit"
+                  className="bg-zinc-950 text-white px-5 py-2 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-800 transition"
+                >
+                  + Agregar
+                </button>
+              </form>
+
+              <div className="flex flex-wrap gap-2">
+                {listaHorarios.map((h) => (
+                  <div
+                    key={h.id}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition ${
+                      h.activo
+                        ? "bg-zinc-950 text-white border-zinc-950"
+                        : "bg-zinc-200 text-zinc-500 border-zinc-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleHora(h.id, h.activo)}
+                      title={h.activo ? "Clic para ocultar" : "Clic para activar"}
+                    >
+                      {h.hora} {h.activo ? "✓" : "(Oculto)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => eliminarHora(h.id)}
+                      className="text-red-400 hover:text-red-600 ml-1"
+                      title="Eliminar horario"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
             {pedidos.length === 0 ? (
               <p className="text-sm text-zinc-500">Sin ventas registradas aún.</p>
             ) : (
@@ -949,6 +1045,7 @@ export default function AdminDuenoPage() {
                         Modalidad: <strong className="uppercase text-zinc-800">{ped.tipo_entrega}</strong> • Pago:{" "}
                         {ped.pagos?.[0]?.metodo_pag || "tarjeta"} ({ped.pagos?.[0]?.estado_pag || "pagado"})
                         {!esEnvio && pres?.p_encuentro ? ` • Punto: ${pres.p_encuentro}` : ""}
+                        {!esEnvio && pres?.notas ? ` • ${pres.notas}` : ""}
                         {esEnvio && env?.numero_guia ? ` • Guía (${env.paqueteria}): ${env.numero_guia}` : ""}
                       </p>
                     </div>

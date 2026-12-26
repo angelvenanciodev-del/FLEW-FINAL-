@@ -27,6 +27,16 @@ export default function HomePage() {
 
   const [tipoEntrega, setTipoEntrega] = useState<"envio" | "presencial">("envio");
   const [notasPedido, setNotasPedido] = useState("");
+  // Paqueterías y Envío Express gratis (+$3,000)
+  const [paqueteriaSeleccionada, setPaqueteriaSeleccionada] = useState("Estafeta Estándar");
+
+  // Horarios ocupados de entrega presencial (Pachuca)
+  const [fechaEntrega, setFechaEntrega] = useState("");
+  const [horarioEntrega, setHorarioEntrega] = useState("");
+  const [horariosOcupados, setHorariosOcupados] = useState<string[]>([]);
+  const [horariosDisponibles, setHorariosDisponibles] = useState<string[]>([
+    "10:00 AM", "12:00 PM", "02:00 PM", "04:00 PM", "06:00 PM", "08:00 PM"
+  ]);
   const [tarjeta, setTarjeta] = useState({ numero: "", exp: "", cvc: "", titular: "" });
   const [procesando, setProcesando] = useState(false);
   const [ultimoPedido, setUltimoPedido] = useState<{ id: number; tipo: "envio" | "presencial" } | null>(null);
@@ -94,6 +104,15 @@ export default function HomePage() {
       .select("*, categoria(name_cate), produ_talla(id_prod_talla, stock, tallas(id_talla, etiqueta_talla))")
       .order("id", { ascending: false });
     const { data: emps } = await supabase.from("user").select("id_user").in("id_rol", [1, 2]);
+    const { data: hrs } = await supabase
+      .from("horarios_entrega")
+      .select("hora")
+      .eq("activo", true)
+      .order("id", { ascending: true });
+
+    if (hrs && hrs.length > 0) {
+      setHorariosDisponibles(hrs.map((h: any) => h.hora));
+    }
 
     if (cats) setCategorias(cats);
     if (emps) setEmpleados(emps);
@@ -287,6 +306,55 @@ export default function HomePage() {
     0
   );
   const totalPiezas = carrito.reduce((acc, i) => acc + Number(i.cantidad), 0);
+
+  // Lógica de Envío Express gratis a partir de $3,000 MXN
+  const esEnvioGratisExpress = totalCarrito >= 3000;
+  const OPCIONES_PAQUETERIA = [
+    { id: "Estafeta Estándar", label: "Estafeta Estándar (3-5 días)", extra: 0 },
+    { id: "DHL", label: "DHL Express", extra: 0 },
+    { id: "FedEx", label: "FedEx", extra: 0 },
+    {
+      id: "Estafeta Express",
+      label: esEnvioGratisExpress
+        ? "Estafeta Express (GRATIS por +$3,000)"
+        : "Estafeta Express (1-2 días)",
+      extra: 0,
+    },
+  ];
+
+  useEffect(() => {
+    if (esEnvioGratisExpress) {
+      setPaqueteriaSeleccionada("Estafeta Express");
+    }
+  }, [esEnvioGratisExpress]);
+
+  // Consultar horarios ya ocupados en Supabase para la fecha seleccionada
+  useEffect(() => {
+    if (!fechaEntrega || tipoEntrega !== "presencial") {
+      setHorariosOcupados([]);
+      return;
+    }
+
+    const cargarHorariosOcupados = async () => {
+      const { data } = await supabase
+        .from("entrega_presencial")
+        .select("fecha_entrega, notas")
+        .neq("estado_entrega", "cancelada");
+
+      if (data) {
+        const ocupados = data
+          .filter((item: any) => item.fecha_entrega?.startsWith(fechaEntrega))
+          .map((item: any) => {
+            const match = item.notas?.match(/\[HORA:\s*([^\]]+)\]/);
+            return match ? match[1].trim() : null;
+          })
+          .filter(Boolean) as string[];
+        setHorariosOcupados(ocupados);
+      }
+    };
+
+    cargarHorariosOcupados();
+  }, [fechaEntrega, tipoEntrega]);
   //codigo nuevo hasta aqui  empiza en 218
   const procesarPagoYPedido = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -380,23 +448,27 @@ export default function HomePage() {
           id_pedido: pedidoData.id_pedido,
           id_direc: idDirecValido,
           id_empleado: empleadoId,
-          paqueteria: "Por asignar",
+          paqueteria: paqueteriaSeleccionada,
           numero_guia: "Pendiente",
           estado_envio: "preparando",
         },
       ]);
       if (envErr) alert("Error creando envío pendiente: " + envErr.message);
     } else {
-      const notaFinal = notasPedido.trim()
-        ? `Cliente: ${notasPedido.trim()}`
-        : "Pendiente de acordar hora y punto exacto con el cliente";
+      const notaFinal = `${horarioEntrega ? `[HORA: ${horarioEntrega}] ` : ""}${
+        notasPedido.trim()
+          ? `Cliente: ${notasPedido.trim()}`
+          : "Pendiente de acordar punto exacto con el cliente"
+      }`;
 
       const { error: presErr } = await supabase.from("entrega_presencial").insert([
         {
           id_pedido: pedidoData.id_pedido,
           id_empleadoentrega: empleadoId,
           p_encuentro: "Pachuca, Hgo. (Por coordinar vía WhatsApp)",
-          fecha_entrega: new Date().toISOString(),
+         fecha_entrega: fechaEntrega
+            ? `${fechaEntrega}T12:00:00.000Z`
+            : new Date().toISOString(),
           estado_entrega: "programada",
           notas: notaFinal,
         },
@@ -469,7 +541,7 @@ export default function HomePage() {
           id_pedido: pedidoData.id_pedido,
           id_direc: direccionUsuario.id_direc,
           id_empleado: empleadoId,
-          paqueteria: "Por asignar",
+          paqueteria: paqueteriaSeleccionada,
           numero_guia: "Pendiente",
           estado_envio: "preparando",
         },
@@ -480,11 +552,15 @@ export default function HomePage() {
           id_pedido: pedidoData.id_pedido,
           id_empleadoentrega: empleadoId,
           p_encuentro: "Pachuca, Hgo. (Por coordinar vía WhatsApp)",
-          fecha_entrega: new Date().toISOString(),
+          fecha_entrega: fechaEntrega
+            ? `${fechaEntrega}T12:00:00.000Z`
+            : new Date().toISOString(),
           estado_entrega: "programada",
-          notas: notasPedido.trim()
-            ? `Cliente: ${notasPedido.trim()}`
-            : "Pendiente de acordar hora y punto exacto con el cliente",
+          notas: `${horarioEntrega ? `[HORA: ${horarioEntrega}] ` : ""}${
+            notasPedido.trim()
+              ? `Cliente: ${notasPedido.trim()}`
+              : "Pendiente de acordar punto exacto con el cliente"
+          }`,
         },
       ]);
     }
@@ -1396,7 +1472,7 @@ export default function HomePage() {
                         ))}
                       </div>
 
-                      {/* Modalidad de entrega */}
+                    {/* Modalidad de entrega */}
                       <div className="space-y-2">
                         <label className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
                           Modalidad de Entrega
@@ -1405,10 +1481,11 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setTipoEntrega("envio")}
-                            className={`p-3 rounded-2xl text-left border transition ${tipoEntrega === "envio"
+                            className={`p-3 rounded-2xl text-left border transition ${
+                              tipoEntrega === "envio"
                                 ? "bg-zinc-950 text-white border-zinc-950"
                                 : "bg-white text-zinc-700 border-zinc-200"
-                              }`}
+                            }`}
                           >
                             <p className="text-xs font-black">🚚 Envío Nacional</p>
                             <p className="text-[10px] opacity-75 mt-0.5">Todo México 🇲🇽</p>
@@ -1416,17 +1493,97 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => setTipoEntrega("presencial")}
-                            className={`p-3 rounded-2xl text-left border transition ${tipoEntrega === "presencial"
+                            className={`p-3 rounded-2xl text-left border transition ${
+                              tipoEntrega === "presencial"
                                 ? "bg-zinc-950 text-white border-zinc-950"
                                 : "bg-white text-zinc-700 border-zinc-200"
-                              }`}
+                            }`}
                           >
                             <p className="text-xs font-black">🤝 Personal</p>
                             <p className="text-[10px] opacity-75 mt-0.5">Pachuca, Hgo. 📍</p>
                           </button>
                         </div>
-                      </div>
 
+                        {/* Selector de Paquetería si es Envío Nacional */}
+                        {tipoEntrega === "envio" && (
+                          <div className="pt-2 space-y-1.5">
+                            <label className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                              Elige tu paquetería
+                            </label>
+                            <select
+                              value={paqueteriaSeleccionada}
+                              onChange={(e) => setPaqueteriaSeleccionada(e.target.value)}
+                              className="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-zinc-950"
+                            >
+                              {OPCIONES_PAQUETERIA.map((op) => (
+                                <option key={op.id} value={op.id}>
+                                  {op.label}
+                                </option>
+                              ))}
+                            </select>
+                            {esEnvioGratisExpress && (
+                              <p className="text-[11px] font-bold text-emerald-700">
+                                ✓ Compra de $3,000+: ¡Envío Express por Estafeta gratis!
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Selector de Fecha y Horarios (gris = ocupado) si es Entrega Personal */}
+                        {tipoEntrega === "presencial" && (
+                          <div className="pt-2 space-y-2.5">
+                            <div>
+                              <label className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                                Fecha de entrega (Pachuca)
+                              </label>
+                              <input
+                                type="date"
+                                value={fechaEntrega}
+                                onChange={(e) => {
+                                  setFechaEntrega(e.target.value);
+                                  setHorarioEntrega("");
+                                }}
+                                min={new Date().toISOString().split("T")[0]}
+                                className="w-full mt-1 bg-white border border-zinc-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-zinc-950"
+                              />
+                            </div>
+
+                            {fechaEntrega && (
+                              <div className="space-y-1.5">
+                                <label className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                                  Horarios disponibles
+                                </label>
+                                <div className="grid grid-cols-3 gap-1.5">
+                                 {horariosDisponibles.map((hora) => {
+                                    const ocupado = horariosOcupados.includes(hora);
+                                    const seleccionado = horarioEntrega === hora;
+                                    return (
+                                      <button
+                                        key={hora}
+                                        type="button"
+                                        disabled={ocupado}
+                                        onClick={() => setHorarioEntrega(hora)}
+                                        className={`py-2 px-1.5 rounded-xl text-[11px] font-bold border transition ${
+                                          ocupado
+                                            ? "bg-zinc-200 text-zinc-400 border-zinc-200 cursor-not-allowed line-through"
+                                            : seleccionado
+                                            ? "bg-zinc-950 text-white border-zinc-950"
+                                            : "bg-white text-zinc-900 border-zinc-200 hover:border-zinc-950"
+                                        }`}
+                                      >
+                                        {hora}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                <p className="text-[10px] text-zinc-400">
+                                  Los horarios en gris ya están ocupados.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                       {/* Resumen y Botón Finalizar Compra */}
                       <div className="border-t border-zinc-200 pt-4 space-y-3">
                         <div className="flex justify-between text-xs text-zinc-500">
