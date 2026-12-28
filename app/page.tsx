@@ -781,6 +781,14 @@ export default function HomePage() {
               >
                 @flew_store_
               </a>
+              <a
+                href="https://www.facebook.com/share/1GsPBhFKo8/"
+                target="_blank"
+                rel="noreferrer"
+                className="border border-zinc-700 hover:border-white text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-full transition"
+              >
+                @flew store
+              </a>
             </div>
           </div>
         </section>
@@ -989,6 +997,16 @@ export default function HomePage() {
                 className="text-white font-semibold hover:underline"
               >
                 Instagram: @flew_store.mx
+              </a>
+            </p>
+            <p>
+              <a
+                href="https://www.facebook.com/share/1GsPBhFKo8/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white font-semibold hover:underline"
+              >
+                Facebook: @flew_store.mx
               </a>
             </p>
             <p>
