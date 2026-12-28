@@ -612,7 +612,7 @@ export default function HomePage() {
       <div>
         {/* BARRA SUPERIOR DE ANUNCIOS (Estilo Gymshark / Dandy Hats) */}
         <div className="bg-zinc-950 text-white text-[11px] font-semibold tracking-wider uppercase py-2 px-4 text-center">
-          ENVÍOS A TODO MÉXICO 🇲🇽 &nbsp;•&nbsp; ENVÍO EXPRESS GRATIS EN COMPRAS +$3,000 &nbsp;•&nbsp; ENTREGAS PERSONALES EN PACHUCA, HGO. 📍
+          ENVÍOS A TODO MÉXICO 🇲🇽 &nbsp;•&nbsp; ENVÍO GRATIS EN COMPRAS +$3,000 &nbsp;•&nbsp; ENTREGAS PERSONALES EN PACHUCA, HGO. 📍
         </div>
 
         {/* ENCABEZADO LIMPIO DE 3 COLUMNAS + BUSCADOR */}
@@ -746,7 +746,7 @@ export default function HomePage() {
               <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase">
                 <span>NEW DROP {anio}</span>
                 <span className="text-zinc-400">•</span>
-                <span className="text-zinc-300">STREETWEAR & GYMWEAR</span>
+            
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight uppercase leading-none">
                 DISEÑADO PARA TI.
@@ -971,7 +971,7 @@ export default function HomePage() {
           <div className="space-y-2">
             <p className="font-black text-white text-base tracking-[0.18em] uppercase">FLEW STORE</p>
             <p className="text-zinc-400 leading-relaxed max-w-xs">
-              Seleccion exclusiva de gymwear importado. Darc Sport,Gymshark,YoungLA y las mejores marcas. Calidad garantizada en cada entrega.
+              Prendas limitadas: Darc Sport,Gymshark,YoungLA y las mejores marcas. Calidad garantizada en cada envio y entregas.
             </p>
           </div>
           <div className="space-y-2">
