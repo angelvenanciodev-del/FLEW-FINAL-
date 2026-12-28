@@ -724,7 +724,7 @@ export default function HomePage() {
                 type="text"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar gorras, hoodies, playeras, accesorios..."
+                placeholder="Buscar"
                 className="w-full bg-zinc-100/90 hover:bg-zinc-100 focus:bg-white border border-transparent focus:border-zinc-300 rounded-full pl-10 pr-9 py-2 text-xs sm:text-sm outline-none transition"
               />
               {busqueda && (
