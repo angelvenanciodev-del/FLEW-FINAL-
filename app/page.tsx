@@ -1019,9 +1019,25 @@ export default function HomePage() {
                 WhatsApp: 55 3931 3183
               </a>
             </p>
+            <div className="pt-2 flex flex-col md:items-end gap-1.5">
+              <Link
+                href="/terminos"
+                className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
+              >
+                Términos y Condiciones
+              </Link>
+              <Link
+                href="/privacidad"
+                className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
+              >
+                Aviso de Privacidad
+              </Link>
+            </div>
+
           </div>
         </div>
       </footer>
+  
 
       {/* BARRA DE NAVEGACIÓN INFERIOR FIJA (SOLO EN MÓVIL) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-2 flex justify-around items-center text-[10px] font-bold uppercase tracking-wider">
