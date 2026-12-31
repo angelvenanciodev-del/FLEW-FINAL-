@@ -595,6 +595,112 @@ export default function HomePage() {
       alert("Error de red al conectar con Mercado Pago.");
     }
   };
+  const pagarPorWhatsApp = async () => {
+    if (!usuarioActivo) return alert("Inicia sesión para continuar.");
+    if (carrito.length === 0) return;
+
+    setProcesando(true);
+    const empleadoId = empleados[0]?.id_user || usuarioActivo.id_user;
+
+    // 1. Crear pedido en Supabase
+    const { data: pedidoData, error: pedErr } = await supabase
+      .from("pedido")
+      .insert([
+        {
+          id_usu: usuarioActivo.id_user,
+          tipo_entrega: tipoEntrega,
+          total: totalFinal,
+          estado_pedido: "pendiente_pago",
+        },
+      ])
+      .select("id_pedido")
+      .single();
+
+    if (pedErr || !pedidoData) {
+      setProcesando(false);
+      return alert("Error al crear pedido: " + pedErr?.message);
+    }
+
+    // 2. Insertar detalle y descontar stock
+    for (const item of carrito) {
+      await supabase.from("detalle_pedido").insert([
+        {
+          id_pedido: pedidoData.id_pedido,
+          id_prod_talla: item.id_prod_talla,
+          cantidad: item.cantidad,
+        },
+      ]);
+      await supabase
+        .from("produ_talla")
+        .update({ stock: Math.max(0, item.stockMax - item.cantidad) })
+        .eq("id_prod_talla", item.id_prod_talla);
+    }
+
+    // 3. Registrar pago pendiente en efectivo por WhatsApp
+    await supabase.from("pagos").insert([
+      {
+        id_pedido: pedidoData.id_pedido,
+        metodo_pag: "efectivo_whatsapp",
+        monto: totalFinal,
+        moneda: "MXN",
+        estado_pag: "pendiente",
+        fecha_pag: new Date().toISOString(),
+      },
+    ]);
+
+    // 4. Registrar entrega presencial o envío
+    if (tipoEntrega === "envio" && direccionUsuario?.id_direc) {
+      await supabase.from("envios").insert([
+        {
+          id_pedido: pedidoData.id_pedido,
+          id_direc: direccionUsuario.id_direc,
+          id_empleado: empleadoId,
+          paqueteria: paqueteriaSeleccionada,
+          numero_guia: "Pendiente",
+          estado_envio: "preparando",
+        },
+      ]);
+    } else if (tipoEntrega === "presencial") {
+      await supabase.from("entrega_presencial").insert([
+        {
+          id_pedido: pedidoData.id_pedido,
+          id_empleadoentrega: empleadoId,
+          p_encuentro: "Pachuca, Hgo. (Por coordinar vía WhatsApp)",
+          fecha_entrega: fechaEntrega
+            ? `${fechaEntrega}T12:00:00.000Z`
+            : new Date().toISOString(),
+          estado_entrega: "programada",
+          notas: `${horarioEntrega ? `[HORA: ${horarioEntrega}] ` : ""}${
+            notasPedido.trim()
+              ? `Cliente: ${notasPedido.trim()}`
+              : "Pendiente de acordar punto exacto con el cliente"
+          }`,
+        },
+      ]);
+    }
+
+    // 5. Armar mensaje de WhatsApp con productos, tallas y número de pedido
+    const resumenPrendas = carrito
+      .map((i) => `• ${i.cantidad}x ${i.nombre} (Talla ${i.talla})`)
+      .join("\n");
+    const infoEntrega =
+      tipoEntrega === "presencial"
+        ? `Entrega personal${fechaEntrega ? ` el ${fechaEntrega}` : ""}${horarioEntrega ? ` a las ${horarioEntrega}` : ""}`
+        : `Envío por ${paqueteriaSeleccionada}`;
+
+    const mensaje = encodeURIComponent(
+      `Hola! Registré mi pedido *#${pedidoData.id_pedido}* por *$${totalFinal.toLocaleString("es-MX")} MXN* (Pago en efectivo).\n\n${resumenPrendas}\n\nModalidad: ${infoEntrega}`
+    );
+    window.open(`https://wa.me/525539313183?text=${mensaje}`, "_blank");
+
+    // 6. Limpiar carrito y mostrar la pantalla de confirmación
+    setProcesando(false);
+    setUltimoPedido({ id: pedidoData.id_pedido, tipo: tipoEntrega });
+    guardarCarritoLocal([]);
+    setNotasPedido("");
+    setPasoCheckout("confirmado");
+    cargarTienda();
+  };
   const filtrados = productos.filter((p) => {
     const coincideCat = filtroCat === "all" || p.id_cate === filtroCat;
     const coincideTexto =
@@ -1754,102 +1860,39 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Bloque 3: Pago Seguro */}
-                  <div className="bg-white border border-zinc-200 rounded-2xl p-4 space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-900">
-                        3. Pago con Tarjeta
-                      </span>
-                      <span className="text-[10px] font-bold text-zinc-500">🔒 SSL</span>
+               {/* Botones de acción */}
+                  <div className="space-y-2 pt-2">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPasoCheckout("carrito")}
+                        className="w-1/3 border border-zinc-300 py-3 rounded-full text-xs font-bold"
+                      >
+                        ← Volver
+                      </button>
+                      <button
+                        type="button"
+                        disabled={procesando}
+                        onClick={pagarConMercadoPago}
+                        className="w-2/3 bg-zinc-950 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-800 transition disabled:opacity-50"
+                      >
+                        {procesando
+                          ? "Conectando..."
+                          : `Mercado Pago $${totalFinal.toLocaleString("es-MX")} →`}
+                      </button>
                     </div>
 
-                    <div>
-                      <label className="text-[11px] font-bold text-zinc-600">Titular</label>
-                      <input
-                        required
-                        placeholder="Nombre como aparece en la tarjeta"
-                        value={tarjeta.titular}
-                        onChange={(e) => setTarjeta({ ...tarjeta, titular: e.target.value })}
-                        className="w-full border border-zinc-200 p-2.5 rounded-xl text-xs mt-1 uppercase outline-none focus:border-zinc-950"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between items-center">
-                        <label className="text-[11px] font-bold text-zinc-600">Número de tarjeta</label>
-                        <span
-                          className={`text-[10px] font-bold ${digitosActuales === 16 ? "text-emerald-600" : "text-zinc-400"
-                            }`}
-                        >
-                          {digitosActuales}/16
-                        </span>
-                      </div>
-                      <input
-                        required
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={19}
-                        placeholder="0000 0000 0000 0000"
-                        value={tarjeta.numero}
-                        onChange={handleNumeroTarjetaChange}
-                        className="w-full border border-zinc-200 p-2.5 rounded-xl text-xs mt-1 font-mono tracking-wider outline-none focus:border-zinc-950"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-[11px] font-bold text-zinc-600">Vencimiento</label>
-                        <input
-                          required
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={5}
-                          placeholder="MM/AA"
-                          value={tarjeta.exp}
-                          onChange={handleExpiracionChange}
-                          className="w-full border border-zinc-200 p-2.5 rounded-xl text-xs mt-1 font-mono text-center outline-none focus:border-zinc-950"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-zinc-600">CVV</label>
-                        <input
-                          required
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={4}
-                          placeholder="123"
-                          value={tarjeta.cvc}
-                          onChange={handleCvcChange}
-                          className="w-full border border-zinc-200 p-2.5 rounded-xl text-xs mt-1 font-mono text-center outline-none focus:border-zinc-950"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => setPasoCheckout("carrito")}
-                      className="w-1/3 border border-zinc-300 py-3 rounded-full text-xs font-bold"
-                    >
-                      ← Volver
-                    </button>
-                    <button
                       disabled={procesando}
-                      type="submit"
-                      className="w-2/3 bg-zinc-950 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-800 transition disabled:opacity-50"
+                      onClick={pagarPorWhatsApp}
+                      className="w-full bg-emerald-600 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-emerald-700 transition disabled:opacity-50"
                     >
-                      {procesando ? "Procesando..." : `Pagar $${totalFinal.toLocaleString("es-MX")}`}
+                      {procesando
+                        ? "Registrando pedido..."
+                        : "Pagar en efectivo por WhatsApp →"}
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    disabled={procesando}
-                    onClick={pagarConMercadoPago}
-                    className="w-full mt-2 border border-zinc-950 text-zinc-950 py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-zinc-950 hover:text-white transition disabled:opacity-50"
-                  >
-                    {procesando ? "Conectando con Mercado Pago..." : "PAGAR CON MERCADO PAGO →"}
-                  </button>
                 </form>
               )}
 
