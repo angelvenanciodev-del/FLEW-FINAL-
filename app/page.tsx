@@ -1079,13 +1079,13 @@ export default function HomePage() {
         </main>
       </div>
 
-      {/* FOOTER MINIMALISTA */}
+     {/* FOOTER MINIMALISTA */}
       <footer className="bg-zinc-950 text-zinc-400 py-14 px-6 sm:px-10 mt-12">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
           <div className="space-y-2">
             <p className="font-black text-white text-base tracking-[0.18em] uppercase">FLEW STORE</p>
             <p className="text-zinc-400 leading-relaxed max-w-xs">
-              Prendas limitadas: Darc Sport,Gymshark,YoungLA y las mejores marcas. Calidad garantizada en cada envio y entregas.
+              Prendas limitadas: Darc Sport, Gymshark, YoungLA y las mejores marcas. Calidad garantizada en cada envío y entrega.
             </p>
           </div>
           <div className="space-y-2">
@@ -1125,25 +1125,10 @@ export default function HomePage() {
                 WhatsApp: 55 3931 3183
               </a>
             </p>
-            <div className="pt-2 flex flex-col md:items-end gap-1.5">
-              <Link
-                href="/terminos"
-                className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
-              >
-                Términos y Condiciones
-              </Link>
-              <Link
-                href="/privacidad"
-                className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
-              >
-                Aviso de Privacidad
-              </Link>
-            </div>
-
           </div>
         </div>
-      </footer>
-      {/* Enlaces legales centrados abajo */}
+
+        {/* Enlaces legales centrados DENTRO del footer negro */}
         <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-800 flex flex-wrap justify-center items-center gap-6">
           <Link
             href="/terminos"
@@ -1158,7 +1143,7 @@ export default function HomePage() {
             Aviso de Privacidad
           </Link>
         </div>
-  
+      </footer>
 
       {/* BARRA DE NAVEGACIÓN INFERIOR FIJA (SOLO EN MÓVIL) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-2 flex justify-around items-center text-[10px] font-bold uppercase tracking-wider">
