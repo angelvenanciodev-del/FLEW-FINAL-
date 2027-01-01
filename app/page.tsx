@@ -1882,16 +1882,18 @@ export default function HomePage() {
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={procesando}
-                      onClick={pagarPorWhatsApp}
-                      className="w-full bg-emerald-600 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-emerald-700 transition disabled:opacity-50"
-                    >
-                      {procesando
-                        ? "Registrando pedido..."
-                        : "Pagar en efectivo por WhatsApp →"}
-                    </button>
+                    {tipoEntrega === "presencial" && (
+                      <button
+                        type="button"
+                        disabled={procesando}
+                        onClick={pagarPorWhatsApp}
+                        className="w-full bg-emerald-600 text-white py-3 rounded-full text-xs font-black uppercase tracking-wider hover:bg-emerald-700 transition disabled:opacity-50"
+                      >
+                        {procesando
+                          ? "Registrando pedido..."
+                          : "Pagar en efectivo por WhatsApp →"}
+                      </button>
+                    )}
                   </div>
                 </form>
               )}
