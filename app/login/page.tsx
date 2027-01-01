@@ -127,9 +127,9 @@ export default function LoginUnificadoPage() {
     setInfoMsg("");
 
     const { error } = await supabase.auth.resetPasswordForEmail(emailLimpio, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/recuperar`,
     });
-
+    
     setRecuperando(false);
     if (error) {
       setErrorMsg("No se pudo enviar el correo: " + error.message);
@@ -285,7 +285,7 @@ export default function LoginUnificadoPage() {
       </main>
 
       <footer className="border-t border-zinc-100 py-6 px-4 text-center text-[11px] text-zinc-400">
-        FLEW STORE MX • Streetwear & Gymwear • Pachuca & Todo México
+        FLEW STORE MX  • Pachuca & Todo México
       </footer>
     </div>
   );
