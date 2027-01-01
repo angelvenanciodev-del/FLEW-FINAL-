@@ -1143,6 +1143,21 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+      {/* Enlaces legales centrados abajo */}
+        <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-800 flex flex-wrap justify-center items-center gap-6">
+          <Link
+            href="/terminos"
+            className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
+          >
+            Términos y Condiciones
+          </Link>
+          <Link
+            href="/privacidad"
+            className="text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition"
+          >
+            Aviso de Privacidad
+          </Link>
+        </div>
   
 
       {/* BARRA DE NAVEGACIÓN INFERIOR FIJA (SOLO EN MÓVIL) */}
